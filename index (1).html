@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>WishWorld</title>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,wght@0,600;1,600&family=Caveat:wght@600&family=Nunito:wght@500;800&display=swap" rel="stylesheet">
+<style>
+:root{--a:#d6336c;--bg:#fff3ec;--ink:#3b1f2b}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;font-family:Nunito,sans-serif;color:var(--ink);background:radial-gradient(circle at 50% 25%,#fff 0,var(--bg) 75%);text-align:center;overflow-x:hidden}
+#fx{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:3}
+nav{display:flex;justify-content:space-between;padding:10px;position:relative;z-index:4}
+nav button{border:0;background:#fff9;border-radius:20px;padding:8px 14px;font:800 13px Nunito;color:var(--ink)}
+main{max-width:520px;margin:auto;padding:10px 20px 50px;animation:in .6s}
+main.wide{max-width:900px}
+@keyframes in{from{opacity:0;transform:scale(.94) translateY(20px);filter:blur(6px)}}
+h1,h2{font-family:Fraunces,serif;line-height:1.15;margin:14px 0}
+h1{font-size:clamp(32px,9vw,50px)} h2{font-size:clamp(28px,8vw,40px)}
+.hand{font:600 24px Caveat,cursive;color:var(--a)}
+.btn{display:inline-block;border:0;border-radius:40px;padding:14px 26px;margin:8px 4px;background:var(--a);color:#fff;font:800 16px Nunito;box-shadow:0 8px 20px #0003;cursor:pointer}
+.btn:active{transform:scale(.95)}
+.art{font-size:110px;line-height:1.2;filter:drop-shadow(0 16px 10px #0003);animation:float 2.6s ease-in-out infinite}
+.art span{font-size:.6em}
+@keyframes float{50%{transform:translateY(-14px) rotate(3deg)}}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(135px,1fr));gap:12px;margin-top:18px}
+.card{border:0;border-radius:24px 24px 8px 24px;padding:22px 8px;font:800 15px Nunito;color:var(--ink);box-shadow:0 6px 16px #0002}
+.card b{display:block;font-size:42px}
+input,textarea{width:100%;padding:13px;margin:6px 0;border:2px solid #0001;border-radius:14px;font:500 16px Nunito}
+.env{position:relative;width:260px;height:170px;margin:90px auto 30px;background:#efd3a8;border-radius:10px;cursor:pointer}
+.env:before{content:"";position:absolute;inset:0;background:#f8e3c0;clip-path:polygon(0 0,50% 60%,100% 0,100% 100%,0 100%);z-index:2;border-radius:10px}
+.env i{position:absolute;left:105px;top:75px;font-size:44px;z-index:3;font-style:normal}
+.env div{position:absolute;left:20px;right:20px;top:15px;height:130px;background:#fff;border-radius:8px;transition:1s;font:600 30px Caveat;padding-top:12px}
+.env.open div{transform:translateY(-95px)}
+.dark{position:fixed;inset:0;background:#1d1747;color:#fff;display:flex;flex-direction:column;justify-content:center;align-items:center;padding:20px;z-index:2;transition:opacity 1s}
+.items{display:flex;flex-wrap:wrap;justify-content:center;gap:14px;margin:30px 0}
+.items button{font-size:52px;width:92px;height:92px;border:0;border-radius:50%;background:#fff;box-shadow:0 6px 16px #0002;transition:.4s}
+.items .on{transform:scale(1.2) rotate(360deg);box-shadow:0 0 30px var(--a)}
+.cake{position:relative;width:230px;height:180px;margin:30px auto;touch-action:none}
+.half{position:absolute;inset:0;transition:.8s;background:linear-gradient(transparent 25%,#ec5f8b 25% 45%,#fff3d6 45% 65%,#c9b6f2 65% 80%,#ec5f8b 80%);border-radius:20px}
+.l{clip-path:inset(0 50% 0 0)} .r{clip-path:inset(0 0 0 50%)}
+.cut .l{transform:translateX(-24px) rotate(-4deg)} .cut .r{transform:translateX(24px) rotate(4deg)}
+.candles{position:relative;top:-2px;font-size:34px}
+.pol{display:inline-block;background:#fff;padding:10px 10px 6px;margin:10px;box-shadow:0 8px 20px #0003;transform:rotate(-6deg);font:600 20px Caveat;animation:in 1s}
+.pol+.pol{transform:rotate(6deg);animation-duration:1.8s}
+.pol img,.pol em{display:flex;width:140px;height:160px;object-fit:cover;align-items:center;justify-content:center;font-size:70px;font-style:normal;background:var(--bg)}
+.letter{background:#fffdf6;padding:26px;border-radius:6px;text-align:left;font:600 24px/1.5 Caveat;min-height:240px;box-shadow:0 10px 30px #0002;white-space:pre-wrap;overflow-wrap:anywhere}
+.glow{text-shadow:0 0 18px var(--a)}
+video,.out{max-width:80%;border-radius:18px;margin:10px}
+@media(prefers-reduced-motion:reduce){*{animation:none!important}}
+</style>
+</head><body>
+<canvas id="fx"></canvas>
+<nav><button id="back">‹ Back</button><button id="home">WishWorld</button><button id="music">Music off</button></nav>
+<main id="app"></main>
+<script id="main">
+// WishWorld. Each scene is "type|title|text|button|art".
+// Types: intro, env, dark, tap (art "before>after"), cake, cut, mem, letter, end
+const O = {
+birthday:["Birthday","🎂","#d6336c","#fff0f3","🎈✨🎊",["intro|There's something for you|A tiny birthday surprise, {n}|Start|🧸🎁","env|Tap the envelope|It has your name on it|What's inside?|💌","mem|Moments worth keeping|The big ones and the silly ones|Read your letter|🧸📸","letter|For you, {n}||One more thing|","dark|Shhh… the room is waiting|Someone left the lights off on purpose|Turn on the lights|🧸","cake|Light the candles|Tap each one, then make a wish|Cut the cake|🕯️","cut|Make the first cut|Swipe down across the cake|Make a wish|","end|Happy Birthday, {n}!|May this year give you countless reasons to smile|Replay|🧸🎂"]],
+newyear:["New Year","🎆","#5b4bdb","#eeeaff","🎆✨⭐",["intro|The clock is ticking|{n}, a new year is at the door|Count down|🕛","tap|Count it down|Tap 3, 2 and 1|Open the door|3️⃣>💥,2️⃣>💥,1️⃣>🎆","dark|Midnight|The sky is still dark|Light the sky|🌃","mem|Last year, in frames|Keep the good ones|Make a resolution|🥂🌟","tap|Pick your hopes|Tap the stars|Seal them|⭐>💪,⭐>❤️,⭐>💰","letter|A note for the year ahead||Finish|","end|Happy New Year, {n}!|365 fresh pages are yours|Replay|🥂🎆"]],
+love:["Love","💗","#e0245e","#ffe9ef","💗💕🌸",["intro|I kept this for you|Only for {n}|Come closer|🧸💗","tap|Pick the petals|Every one says yes|Keep going|🌹>💗,🌹>💗,🌹>💗","env|A sealed secret|Tap to open|Show me|💌","mem|My favourite view|It's always you|Read my heart|🧸🧸","letter|Dear {n}||One last thing|","tap|Lock it in|Tap the lock and key|Forever|🔓>🔒,🗝️>💞","end|I love you, {n}|Today, tomorrow and after|Replay|💑"]],
+anniversary:["Anniversary","💍","#9c6b17","#fff6e0","✨🥂💛",["intro|Another year of us|{n}, walk back with me|Begin|💍","mem|Our album|Pages I never skip|Turn the page|👫🏡","tap|Our milestones|Tap each memory|Next|🤝>💞,☕>😊,🏡>🥰","env|The vow, again|Tap to open|Read it|📜","letter|To {n}||Raise a toast|","tap|Clink!|Tap both glasses|Cheers|🥂>✨,🥂>✨","end|Happy Anniversary, {n}|I'd choose you again|Replay|💑💐"]],
+valentine:["Valentine's Day","💘","#c2185b","#fde4f2","💘🌹💕",["intro|Cupid has mail|Addressed to {n}|Receive it|🏹","env|Stamped with a kiss|Tap the seal|Next|💋","tap|Choose your gifts|Open all three|Lovely|🎁>🌹,🎁>🍫,🎁>🧸","dark|A candlelit table|It needs a little light|Light the candles|🕯️","mem|Us, in pink|Smile|Read the note|🧸🌹","letter|My Valentine, {n}||Ask the question|","end|Be mine, {n}?|You already have my heart|Replay|🧸💘"]],
+diwali:["Diwali","🪔","#d9730d","#fff1d6","🪔✨🎇",["dark|A moonless night|{n}, the house is waiting for light|Light the first lamp|🌑","tap|Light the diyas|Tap every one|Make rangoli|🕯️>🪔,🕯️>🪔,🕯️>🪔,🕯️>🪔","tap|Fill the rangoli|Add each flower|Share sweets|⚪>🌺,⚪>🌼,⚪>🌸","tap|Open the mithai box|Take one of each|Burst crackers|📦>🍬,📦>🥮","mem|Festival of memories|Family glows brightest|Read the wish|🏠🎇","letter|Shubh Deepavali, {n}||Finish|","end|Happy Diwali, {n}!|May Lakshmi bless your home|Replay|🪔🎆"]],
+holi:["Holi","🎨","#8e24aa","#f6e9ff","🔴🟡🟢🔵",["intro|Too clean, {n}!|We need to fix that|Get colours|🙂","tap|Load your gulal|Tap each bowl|Aim|🥣>🔴,🥣>🟡,🥣>🟢","tap|Splash!|Tap the water guns|Play more|🔫>💦,🔫>🌈","dark|Holika night|Good wins over evil|Light the bonfire|🪵","mem|Colourful faces|Nobody stayed clean|Read the wish|🥳🎨","letter|Rang barse, {n}||Finish|","end|Happy Holi, {n}!|May your life stay colourful|Replay|🌈🥳"]],
+rakhi:["Raksha Bandhan","🧵","#c62828","#fff0e4","🌼🧵✨",["intro|A thread is waiting|{n}, it's our day|Prepare the thali|🧵","tap|Fill the thali|Add everything|Tie the rakhi|⚪>🪔,⚪>🔴,⚪>🍬","tap|Tie the knot|Tap three times|Done|🧵>🪢,🧵>🪢,🧵>🏵️","mem|Partners in mischief|Since forever|Gift time|👧👦","tap|Your gift|Unwrap it|Aww|🎁>💝","letter|For {n}||Finish|","end|Happy Raksha Bandhan, {n}|I've always got your back|Replay|🤗🏵️"]],
+christmas:["Christmas","🎄","#1b7a45","#e9f7ee","❄️⭐❄️",["dark|A snowy eve|Hush, {n}. Listen for bells|Switch on the fairy lights|🏔️","tap|Decorate the tree|Hang every ornament|Call Santa|🌲>🎄,⚪>🔔,⚪>⭐","intro|Ho ho ho!|Santa has a sack for you|Peek inside|🎅🦌","tap|Unwrap the presents|All of them|Warm up|🎁>🧦,🎁>🍪,🎁>🧸","mem|By the fireplace|Cosy memories|Read the card|⛄🔥","letter|Dear {n}||Finish|","end|Merry Christmas, {n}!|Peace and joy to you|Replay|🎅🎄"]],
+eid:["Eid","🌙","#00796b","#e3f6f2","🌙⭐✨",["dark|Looking for the moon|Watch the sky with us, {n}|Spot the crescent|☁️","intro|Chand Mubarak|The moon is here|Light the lanterns|🌙","tap|Light the lanterns|Tap each one|Lay the table|⚫>🏮,⚫>🏮,⚫>🏮","tap|The dastarkhwan|Serve the treats|Eidi time|🍽️>🥣,🍽️>🌴","env|Your Eidi|Tap to open|Read the dua|💰","letter|A dua for {n}||Finish|","end|Eid Mubarak, {n}!|May your prayers be answered|Replay|🕌🌙"]],
+independence:["Independence Day","🇮🇳","#0b6e2e","#fff3e2","🟠⚪🟢",["intro|15 August|{n}, stand with pride|Begin|🇮🇳","tap|Hoist the flag|Pull the rope three times|Salute|🪢>⬆️,🪢>⬆️,🪢>🇮🇳","dark|Remember the night|Freedom came at midnight|Let dawn break|🕯️","tap|Fly the kites|Send them up|Honour them|🧵>🪁,🧵>🪁,🧵>🪁","mem|Our India|Many faces, one home|Read the salute|🦚🏛️","letter|Jai Hind, {n}||Finish|","end|Happy Independence Day, {n}|Jai Hind!|Replay|🇮🇳🕊️"]],
+republic:["Republic Day","🏛️","#1a4fa0","#eaf1ff","🟠⚪🟢🔵",["intro|26 January|The parade is about to start, {n}|Take your seat|🎺","tap|The march past|Call each contingent|Look up|🥁>💂,🎺>🐘,📯>🚛","tap|The flypast|Launch the jets|Read the promise|☁️>✈️,☁️>✈️,☁️>✈️","env|We, the people|Open the scroll|Next|📜","mem|Proud moments|Unity in frames|Read the wish|🏛️🦚","letter|To a fellow citizen, {n}||Finish|","end|Happy Republic Day, {n}|Justice, liberty, equality, fraternity|Replay|🇮🇳🎖️"]],
+teacher:["Teacher's Day","🍎","#2e5d4b","#eef5e6","✏️📚⭐",["intro|Class is in session|Today the lesson is you, {n}|Ring the bell|🔔","tap|Write on the board|Tap the chalk|Open register|✏️>T,✏️>Y","env|A note on your desk|Tap to open|Next|🍎","tap|Report card|Grade your teacher|Full marks|📄>🅰️,📄>🅰️,📄>🅰️","mem|Class photos|Lessons that stayed|Read it|🏫📚","letter|Respected {n}||Finish|","end|Happy Teacher's Day, {n}|Thank you for lighting the way|Replay|🧑‍🏫🏆"]],
+mother:["Mother's Day","🌷","#ad4777","#fff0f7","🌷🌸💮",["intro|For the one who did it all|{n}, sit down for once|Okay|🌷","tap|Grow a bouquet|Water each bud|Breakfast next|🌱>🌷,🌱>🌹,🌱>🌻","tap|Breakfast in bed|Serve her|Memories|🍽️>☕,🍽️>🥞","mem|Held by you|Then and now|Open the card|👩‍👧🏡","env|A hug in paper|Tap to open|Read|🤗","letter|Dear {n}||Finish|","end|Happy Mother's Day, {n}|Home is wherever you are|Replay|👩‍👧💐"]],
+father:["Father's Day","👔","#285a84","#eaf3fa","⭐🏆💙",["intro|Calling the hero|{n}, you're needed|Report for duty|🦸","tap|The toolbox|He fixes everything|Next|🧰>🔧,🧰>🔨,🧰>💡","cut|Cut his cake|Swipe down the middle|Look back|","mem|Big hands, small hands|You never let go|Medal time|👨‍👦🚲","tap|Award the medals|Pin them on|Read|⚪>🥇,⚪>🏅","letter|Dear {n}||Finish|","end|Happy Father's Day, {n}|My first hero, still|Replay|👨‍👧🏆"]],
+other:["Other festival","🎉","#e65100","#fff4e0","🎉🌼✨",["intro|A {f} surprise|Wrapped up for {n}|Begin|🎉","env|Your invitation|Tap to open|Join in|💌","tap|Start the celebration|Tap each one|Light up|🥁>🎶,🌼>💐,🍬>😋","dark|Evening falls|Time to make it shine|Light up|🌆","mem|Festive memories|Together|Read the wish|👨‍👩‍👧🎊","letter|For {n}||Finish|","end|Happy {f}, {n}!|Joy to you and yours|Replay|🎊🥳"]]
+};
+const $=s=>document.querySelector(s), app=$("#app");
+let key="birthday", i=0, view="home", photo="", tpl=0, file, url, busy=false;
+let d={to:"",from:"",msg:"",fest:""};
+const esc=t=>t.replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const raw=t=>t.replaceAll("{n}",d.to||"friend").replaceAll("{f}",d.fest||"Festival");
+const fill=t=>esc(raw(t));
+const message=()=>d.msg||"Wishing you joy, health and a heart full of happy moments.\nYou mean a lot, and today is all yours.";
+function set(v,html){view=v;app.className=v=="home"?"wide":"";app.innerHTML=html;app.style.animation="none";app.offsetWidth;app.style.animation="";scrollTo(0,0)}
+function theme(){const o=O[key];document.documentElement.style.setProperty("--a",o[2]);document.documentElement.style.setProperty("--bg",tpl?"#fff":o[3])}
+function home(){key="birthday";tpl=0;theme();set("home",`<div class="art">🧸<span>🎁</span></div><h1>WishWorld</h1><p>Surprise stories that open one tap at a time.</p><div class="grid">${Object.entries(O).map(([k,o])=>`<button class="card" style="background:${o[3]}" data-k="${k}"><b>${o[1]}</b>${o[0]}</button>`).join("")}</div>`);
+app.querySelectorAll("[data-k]").forEach(b=>b.onclick=()=>{key=b.dataset.k;form()})}
+function form(){theme();set("form",`<h2>${O[key][0]}</h2>
+<input id="to" placeholder="Receiver's name (optional)" maxlength="24"><input id="from" placeholder="Your name (optional)" maxlength="24">
+${key=="other"?'<input id="fest" placeholder="Festival name, e.g. Onam" maxlength="24">':""}
+<textarea id="msg" rows="4" maxlength="240" placeholder="Your message (optional)"></textarea>
+<p>Template <button class="btn" id="t0">Tinted</button><button class="btn" id="t1">Clean white</button></p>
+<label class="btn">Upload your photo<input type="file" id="file" accept="image/*" hidden></label><button class="btn" id="none">Continue without photo</button>
+<div id="prev"></div><button class="btn" id="go">Open the surprise</button>`);
+for(const k in d){const e=$("#"+k);if(e){e.value=d[k];e.oninput=()=>d[k]=e.value.trim()}}
+const show=()=>$("#prev").innerHTML=photo?`<div class="pol"><img src="${photo}" alt="Your photo">Tap upload to replace</div>`:"";show();
+[0,1].forEach(n=>$("#t"+n).onclick=()=>{tpl=n;theme()});
+$("#file").onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{photo=r.result;show()};r.readAsDataURL(f)};
+$("#none").onclick=()=>{photo="";i=0;scene()};$("#go").onclick=()=>{i=0;scene()}}
+function scene(){const list=O[key][5];let [type,title,text,btn,art]=list[i].split("|");
+const h=`<h2 class="${type=="end"?"glow":""}">${fill(title)}</h2><p>${fill(text)}</p>`, a=`<div class="art">${art}</div>`, b=`<button class="btn" id="next">${btn}</button>`;
+let body=a+h+b;
+if(type=="env")body=h+`<div class="env"><div>For ${fill("{n}")}</div><i>${art}</i></div>`+b;
+if(type=="dark")body=`<div class="dark">${h}${b}${a}</div>`;
+if(type=="tap")body=h+`<div class="items">${art.split(",").map(x=>`<button data-to="${x.split(">")[1]}">${x.split(">")[0]}</button>`).join("")}</div>`+b;
+if(type=="cake")body=h+`<div class="items">${"<button data-to='🔥'>🕯️</button>".repeat(3)}</div><div class="cake"><div class="half"></div></div>`+b;
+if(type=="cut")body=h+`<div class="candles">🕯️🍓🕯️🍓🕯️</div><div class="cake"><div class="half l"></div><div class="half r"></div></div>`+b;
+if(type=="mem"){const p=c=>`<div class="pol">${photo?`<img src="${photo}" alt="Memory">`:`<em>${c}</em>`}${fill("{n}")}</div>`;body=h+[...new Intl.Segmenter().segment(art)].map(x=>x.segment).slice(0,2).map(p).join("")+"<br>"+b}
+if(type=="letter")body=h+`<div class="letter" id="typed"></div>`+b;
+if(type=="end")body=(photo?`<div class="pol"><img src="${photo}" alt="Photo"></div>`:a)+h+(d.from?`<p class="hand">With love, ${esc(d.from)}</p>`:"")+b+`<button class="btn" id="make">Create photo and video</button><button class="btn" id="send">Wish bhejein 💌</button>`;
+set("scene",body);burst(type=="end"?90:25);
+if(type=="end"){$("#make").onclick=studio;$("#send").onclick=sendWish}
+const next=()=>{i=type=="end"?0:i+1;scene()};
+$("#next").onclick=()=>{const env=$(".env"),dk=$(".dark");
+ if(env&&!env.classList.contains("open")){env.classList.add("open");$("#next").textContent="Continue";burst(30)}
+ else if(dk){dk.style.opacity=0;burst(50);$("#next").onclick=null;setTimeout(next,900)}
+ else next()};
+const env=$(".env");if(env)env.onclick=()=>{env.classList.add("open");$("#next").textContent="Continue";burst(30)};
+app.querySelectorAll("[data-to]").forEach(x=>x.onclick=()=>{x.textContent=x.dataset.to;x.classList.add("on");burst(14)});
+if(type=="cut"){const c=$(".cake");let y=null;c.onpointerdown=e=>{y=e.clientY;c.setPointerCapture(e.pointerId)};c.onpointerup=e=>{if(y!==null&&Math.abs(e.clientY-y)>20){c.classList.add("cut");burst(60)}}}
+if(type=="letter"){const el=$("#typed"),t=[...(message()+(d.from?"\n\n— "+d.from:""))];let n=0;const tick=()=>{if(!el.isConnected)return;el.textContent=t.slice(0,++n).join("");if(n<t.length)setTimeout(tick,30)};tick()}}
+// Particles
+const fx=$("#fx"),g=fx.getContext("2d");let P=[];
+function burst(n){fx.width=innerWidth;fx.height=innerHeight;const s=[...new Intl.Segmenter().segment(O[key][4])].map(x=>x.segment);
+for(let k=0;k<n;k++)P.push({x:Math.random()*innerWidth,y:-Math.random()*innerHeight*.6,v:3+Math.random()*4,end:performance.now()+3000,c:s[k%s.length]})}
+(function loop(){g.clearRect(0,0,fx.width,fx.height);P=P.filter(p=>p.y<fx.height&&performance.now()<p.end);for(const p of P){p.y+=p.v;g.globalAlpha=Math.max(0,Math.min(1,(p.end-performance.now())/800));g.font=8+p.v*4+"px serif";g.fillText(p.c,p.x+Math.sin(p.y/30)*12,p.y)}requestAnimationFrame(loop)})();
+// Photo and video studio (720x1280 canvas)
+const cv=document.createElement("canvas");cv.width=720;cv.height=1280;const c=cv.getContext("2d");
+function wrap(t,y,size,max){c.font=size+"px Fraunces,serif";let line="";for(const w of t.split(/\s+/)){if(line&&c.measureText(line+" "+w).width>620){c.fillText(line,360,y,640);y+=size*1.3;line=w;if(--max<1)return y}else line+=(line?" ":"")+w}c.fillText(line,360,y,640);return y+size*1.3}
+function draw(t,img){const o=O[key],parts=[...new Intl.Segmenter().segment(o[4])].map(x=>x.segment),end=o[5].at(-1).split("|");
+const gr=c.createLinearGradient(0,0,0,1280);gr.addColorStop(0,tpl?"#fff":o[3]);gr.addColorStop(1,o[2]+"88");c.fillStyle=gr;c.fillRect(0,0,720,1280);c.textAlign="center";c.fillStyle="#000";
+const burstLike=["newyear","diwali","independence","republic"].includes(key),up=["birthday","love","valentine","holi"].includes(key);
+for(let k=0;k<45;k++){let x=(k*167)%720,y=(k*293+t*(120+k%5*30))%1280;if(up)y=1280-y;if(burstLike){const a=k*2.4,r=(t*180+(k%3)*90)%300;x=(k%3)*240+120+Math.cos(a)*r;y=220+(k%3)*120+Math.sin(a)*r}c.font=28+k%4*8+"px serif";c.fillText(parts[k%parts.length],x,y)}
+const pop=Math.min(1,t*1.5),bob=Math.sin(t*3)*12;c.save();c.translate(360,390+bob);c.scale(pop,pop);
+if(img){c.beginPath();c.arc(0,0,210,0,7);c.fillStyle="#fff";c.fill();c.beginPath();c.arc(0,0,195,0,7);c.clip();const s=Math.max(390/img.width,390/img.height);c.drawImage(img,-img.width*s/2,-img.height*s/2,img.width*s,img.height*s)}else{c.font="190px serif";c.fillText(end[4],0,70,640)}c.restore();
+c.fillStyle="#3b1f2b";let y=wrap(raw(end[1]),720,58,3);c.globalAlpha=Math.min(1,Math.max(0,t-1));y=wrap(message(),y+20,34,8);if(d.from)wrap("With love, "+d.from,Math.min(y+30,1220),32,1);c.globalAlpha=1}
+async function studio(){set("studio",`<h2>Your keepsake</h2><div id="res"><canvas class="out" id="pv"></canvas></div><button class="btn" id="png">Create photo</button><button class="btn" id="vid">Create 5-second video</button><p id="note"></p><button class="btn" id="again">Restart greeting</button>`);
+const img=photo?await new Promise(r=>{const m=new Image();m.onload=()=>r(m);m.onerror=()=>r(null);m.src=photo}):null;
+await document.fonts.ready;if(view!="studio")return;
+const pv=$("#pv");pv.width=360;pv.height=640;const paint=()=>pv.getContext("2d").drawImage(cv,0,0,360,640);draw(3,img);paint();
+$("#again").onclick=()=>{i=0;scene()};
+$("#png").onclick=()=>{if(busy)return;draw(3,img);cv.toBlob(b=>done(b,"png"),"image/png")};
+$("#vid").onclick=()=>{if(busy)return;if(!window.MediaRecorder||!cv.captureStream){$("#note").textContent="This browser can't record video. Open the page in Chrome.";return}
+const type=["video/mp4;codecs=avc1","video/mp4","video/webm;codecs=vp9","video/webm"].find(m=>MediaRecorder.isTypeSupported(m));
+busy=true;$("#res").innerHTML="";$("#res").append(pv);$("#note").textContent="Recording… keep this screen open.";
+draw(0,img);const stream=cv.captureStream(30),rec=new MediaRecorder(stream,type?{mimeType:type}:{}),chunks=[];
+rec.ondataavailable=e=>chunks.push(e.data);
+rec.onstop=()=>{busy=false;stream.getTracks().forEach(t=>t.stop());done(new Blob(chunks,{type:rec.mimeType}),rec.mimeType.includes("mp4")?"mp4":"webm")};
+rec.start();const t0=performance.now();(function f(now){const t=Math.max(0,(now-t0)/1000);draw(Math.min(t,5),img);paint();if(t<5)requestAnimationFrame(f);else rec.stop()})(t0)}}
+function done(blob,ext){if(view!="studio")return;if(url)URL.revokeObjectURL(url);url=URL.createObjectURL(blob);file=new File([blob],"wishworld."+ext,{type:blob.type.split(";")[0]});
+const res=$("#res");res.innerHTML=(ext=="png"?`<img class="out" src="${url}" alt="Greeting">`:`<video class="out" src="${url}" controls autoplay loop playsinline></video>`)+`<br><a class="btn" href="${url}" download="${file.name}">Download ${ext.toUpperCase()}</a>`;
+$("#note").textContent="";
+if(navigator.canShare&&navigator.canShare({files:[file]})){const s=document.createElement("button");s.className="btn";s.textContent="Share";s.onclick=()=>navigator.share({files:[file]}).catch(()=>{});res.append(s)}
+else $("#note").textContent="Direct sharing isn't available here. Download the file, then share it from your gallery."}
+// Navigation and music (generated in the browser, no audio file needed)
+$("#home").onclick=home;
+$("#back").onclick=()=>{if(view=="studio"){i=O[key][5].length-1;scene()}else if(view=="scene"){if(i){i--;scene()}else form()}else home()};
+let ac,timer,n=0;
+$("#music").onclick=e=>{if(timer){clearInterval(timer);timer=0}else{ac=ac||new AudioContext();ac.resume();timer=setInterval(()=>{const o=ac.createOscillator(),v=ac.createGain(),t=ac.currentTime;o.frequency.value=[523,659,784,659,880,784,659,587][n++%8];v.gain.setValueAtTime(.08,t);v.gain.exponentialRampToValueAtTime(.001,t+.6);o.connect(v).connect(ac.destination);o.start();o.stop(t+.6)},420)}e.target.textContent=timer?"Music on":"Music off"};
+// Send the story itself: a link when hosted online, otherwise a personalised HTML file
+function sendWish(){const gift={key,tpl,d,photo};
+if(location.protocol.startsWith("http")){const u=location.href.split("#")[0]+"#w="+encodeURIComponent(JSON.stringify({key,tpl,d,photo:""}));
+ if(navigator.share)navigator.share({title:"A surprise for you",url:u}).catch(()=>{});
+ else navigator.clipboard.writeText(u).then(()=>alert("Link copy ho gaya")).catch(()=>prompt("Link copy karein",u));return}
+const doc=document.documentElement.cloneNode(true);
+doc.querySelector("#app").innerHTML="";doc.querySelector("#music").textContent="Music off";doc.querySelector("#gift")?.remove();
+const s=document.createElement("script");s.id="gift";s.textContent="window.GIFT="+JSON.stringify(gift).replace(/</g,"\\u003c");
+doc.querySelector("#main").before(s);
+const f=new File(["<!DOCTYPE html>\n"+doc.outerHTML],"Surprise-for-you.html",{type:"text/html"});
+const save=()=>{const a=document.createElement("a");a.href=URL.createObjectURL(f);a.download=f.name;document.body.append(a);a.click();a.remove();alert("Surprise-for-you.html download ho gayi. WhatsApp mein Document bana kar bhejein.")};
+if(navigator.canShare&&navigator.canShare({files:[f]}))navigator.share({files:[f]}).catch(e=>{if(e.name!="AbortError")save()});else save()}
+let G=window.GIFT;try{if(location.hash.startsWith("#w="))G=JSON.parse(decodeURIComponent(location.hash.slice(3)))}catch(e){}
+if(G&&O[G.key]){key=G.key;tpl=G.tpl;d=G.d;photo=G.photo;i=0;theme();scene()}else home();
+</script>
+</body></html>
